@@ -2,3 +2,6 @@ node_modules
 .DS_Store
 out/*
 !out/short.mp4
+tts/.venv
+tts/models
+__pycache__
