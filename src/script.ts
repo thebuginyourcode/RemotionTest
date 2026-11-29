@@ -34,6 +34,8 @@ export type CharacterDef = {
   badge?: string;
   color: string;
   accessory?: 'monocle';
+  /** Kokoro voice id (see `npm run voice -- --list`). */
+  voice: string;
 };
 
 export type Round = {
@@ -71,6 +73,9 @@ export const script = {
   boss: {
     name: '0.1+0.2',
     speaker: 'BOSS',
+    voice: 'am_onyx',
+    /** Spoken over the frame-1 title stickers (no subtitle, the stickers carry it). */
+    hookLine: 'Why is this FALSE?!',
     color: '#8B5CF6',
     /** Hidden real value — flashed on the boss's shield whenever it blocks. */
     hiddenValue: '0.30000000000000004',
@@ -85,7 +90,7 @@ export const script = {
 
   rounds: [
     {
-      challenger: {name: '0.3', kind: 'blob', glyph: '0.3', glyphSize: 120, color: '#FF8A1F'},
+      challenger: {name: '0.3', kind: 'blob', glyph: '0.3', glyphSize: 120, color: '#FF8A1F', voice: 'am_puck'},
       move: 'DIRECT HIT!',
       attack: 'shot',
       code: '0.1 + 0.2 == 0.3',
@@ -96,7 +101,7 @@ export const script = {
       comeback: 'NOPE.',
     },
     {
-      challenger: {name: 'sum()', kind: 'glyph', glyph: 'Σ', glyphSize: 300, badge: 'sum()', color: '#14C8B8'},
+      challenger: {name: 'sum()', kind: 'glyph', glyph: 'Σ', glyphSize: 300, badge: 'sum()', color: '#14C8B8', voice: 'af_nova'},
       move: 'SUM STORM!',
       attack: 'tornado',
       attackTokens: ['[', '0.1', ',', '0.2', ']'],
@@ -108,7 +113,7 @@ export const script = {
       comeback: 'NOPE.',
     },
     {
-      challenger: {name: 'str()', kind: 'quote', glyph: 'str', glyphSize: 130, color: '#FF4FA3'},
+      challenger: {name: 'str()', kind: 'quote', glyph: 'str', glyphSize: 130, color: '#FF4FA3', voice: 'af_bella'},
       move: 'STRING SLAM!',
       attack: 'lasso',
       code: 'str(0.1 + 0.2) == "0.3"',
@@ -119,7 +124,7 @@ export const script = {
       comeback: 'NOPE.',
     },
     {
-      challenger: {name: '×10', kind: 'glyph', glyph: '×10', glyphSize: 170, color: '#2F8CFF'},
+      challenger: {name: '×10', kind: 'glyph', glyph: '×10', glyphSize: 170, color: '#2F8CFF', voice: 'am_echo'},
       move: 'SCALE UP!',
       attack: 'grow',
       code: '(0.1 + 0.2) * 10 == 3',
@@ -141,6 +146,7 @@ export const script = {
       badge: 'isclose()',
       color: '#2ED15B',
       accessory: 'monocle',
+      voice: 'bm_fable',
     },
     move: 'TOLERANCE BEAM!',
     attack: 'beam',
@@ -157,13 +163,26 @@ export const script = {
     speaker: 'ISCLOSE',
   },
 
-  /** Section lengths in frames (30 fps). Total must stay ≤ 34 s. */
+  /**
+   * Kokoro text-to-speech. `npm run voice` turns every subtitle line into
+   * public/voice/*.wav; beat lengths then follow the real clip durations.
+   */
+  tts: {
+    speed: 1.25,
+    /** How symbols are read aloud. Subtitles keep the original text. */
+    pronounce: [
+      ['==', ' double equals '],
+      ['×10', 'times ten'],
+      ['×', 'times'],
+      ['0.3', 'zero point three'],
+      ['isclose', 'is close'],
+      ['str()', 'stir'],
+    ] as [string, string][],
+  },
+
+  /** Hook length in frames (30 fps). Everything else is sized from the voice clips. Total must stay ≤ 34 s. */
   timing: {
     hook: 60,
-    intro: 60,
-    round: 138,
-    final: 150,
-    outro: 48,
   },
 
   colors: {

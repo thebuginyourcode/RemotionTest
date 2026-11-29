@@ -2,8 +2,7 @@
 import React from 'react';
 import {useCurrentFrame} from 'remotion';
 import {script} from '../script';
-import {FB, IB, OB, RB, beatAt, getSegment} from '../timeline';
-import {challengerState} from '../state';
+import {IB, OB, beatAt, beatsOf, getSegment} from '../timeline';
 import {C, HEAVY, OUTLINE, LINE, SAFE, clampI, glide, lighten, outlinedText, pop} from '../theme';
 
 // ── Subtitles ───────────────────────────────────────────────────────────────
@@ -158,7 +157,7 @@ export const RoundBanner: React.FC = () => {
   const frame = useCurrentFrame();
   const {seg, local} = getSegment(frame);
   if (seg.type !== 'round' && seg.type !== 'final') return null;
-  const B = seg.type === 'final' ? FB : RB;
+  const B = beatsOf(seg);
   if (local > B.bannerOut + 16) return null;
   const isFinal = seg.type === 'final';
   const inT = pop(local, B.banner, {damping: 11, stiffness: 260});
@@ -236,23 +235,21 @@ export const MoveCallout: React.FC = () => {
   const frame = useCurrentFrame();
   const {seg, local} = getSegment(frame);
   if (seg.type !== 'round' && seg.type !== 'final') return null;
-  const B = seg.type === 'final' ? FB : RB;
+  const B = beatsOf(seg);
   const a = B.throwAt - 4;
   const end = B.impact + 2;
   if (local < a || local > end + 10) return null;
   const p = pop(local, a, {damping: 7, stiffness: 300}) * (1 - pop(local, end, {damping: 14}));
-  const ch = challengerState(frame);
   const color = seg.round!.challenger.color;
   return (
     <div
       style={{
         position: 'absolute',
         left: SAFE.left,
-        top: 760,
-        width: 560,
+        top: 572,
+        width: 600,
         display: 'flex',
         justifyContent: 'center',
-        translate: `${(ch?.x ?? 225) - 245}px 0`,
       }}
     >
       <div

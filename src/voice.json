@@ -1,0 +1,142 @@
+{
+  "hook": {
+    "file": "voice/hook.wav",
+    "seconds": 0.918,
+    "frames": 28,
+    "say": "Why is this false?!",
+    "voice": "am_onyx"
+  },
+  "intro-0": {
+    "file": "voice/intro-0.wav",
+    "seconds": 1.521,
+    "frames": 46,
+    "say": "I'm not zero point three.",
+    "voice": "am_onyx"
+  },
+  "intro-1": {
+    "file": "voice/intro-1.wav",
+    "seconds": 0.641,
+    "frames": 20,
+    "say": "Come at me.",
+    "voice": "am_onyx"
+  },
+  "r0-0": {
+    "file": "voice/r0-0.wav",
+    "seconds": 0.889,
+    "frames": 27,
+    "say": "Straight double equals!",
+    "voice": "am_puck"
+  },
+  "r0-1": {
+    "file": "voice/r0-1.wav",
+    "seconds": 0.59,
+    "frames": 18,
+    "say": "Take this!",
+    "voice": "am_puck"
+  },
+  "r0-c": {
+    "file": "voice/r0-c.wav",
+    "seconds": 0.475,
+    "frames": 15,
+    "say": "Nope.",
+    "voice": "am_onyx"
+  },
+  "r1-0": {
+    "file": "voice/r1-0.wav",
+    "seconds": 0.8,
+    "frames": 24,
+    "say": "Sum it up!",
+    "voice": "af_nova"
+  },
+  "r1-1": {
+    "file": "voice/r1-1.wav",
+    "seconds": 0.537,
+    "frames": 17,
+    "say": "Spin!",
+    "voice": "af_nova"
+  },
+  "r1-c": {
+    "file": "voice/r1-c.wav",
+    "seconds": 0.475,
+    "frames": 15,
+    "say": "Nope.",
+    "voice": "am_onyx"
+  },
+  "r2-0": {
+    "file": "voice/r2-0.wav",
+    "seconds": 0.759,
+    "frames": 23,
+    "say": "Turn it to text!",
+    "voice": "af_bella"
+  },
+  "r2-1": {
+    "file": "voice/r2-1.wav",
+    "seconds": 0.499,
+    "frames": 15,
+    "say": "Gotcha!",
+    "voice": "af_bella"
+  },
+  "r2-c": {
+    "file": "voice/r2-c.wav",
+    "seconds": 0.475,
+    "frames": 15,
+    "say": "Nope.",
+    "voice": "am_onyx"
+  },
+  "r3-0": {
+    "file": "voice/r3-0.wav",
+    "seconds": 0.88,
+    "frames": 27,
+    "say": "Make it bigger!",
+    "voice": "am_echo"
+  },
+  "r3-1": {
+    "file": "voice/r3-1.wav",
+    "seconds": 0.964,
+    "frames": 29,
+    "say": "Times ten!",
+    "voice": "am_echo"
+  },
+  "r3-c": {
+    "file": "voice/r3-c.wav",
+    "seconds": 0.475,
+    "frames": 15,
+    "say": "Nope.",
+    "voice": "am_onyx"
+  },
+  "final-0": {
+    "file": "voice/final-0.wav",
+    "seconds": 1.635,
+    "frames": 50,
+    "say": "Don't use double equals.",
+    "voice": "bm_fable"
+  },
+  "final-1": {
+    "file": "voice/final-1.wav",
+    "seconds": 1.346,
+    "frames": 41,
+    "say": "Check if it's close.",
+    "voice": "bm_fable"
+  },
+  "final-2": {
+    "file": "voice/final-2.wav",
+    "seconds": 1.203,
+    "frames": 37,
+    "say": "Tiny error? Fine.",
+    "voice": "bm_fable"
+  },
+  "final-c": {
+    "file": "voice/final-c.wav",
+    "seconds": 0.496,
+    "frames": 15,
+    "say": "Found me?!",
+    "voice": "am_onyx"
+  },
+  "outro": {
+    "file": "voice/outro.wav",
+    "seconds": 1.6,
+    "frames": 48,
+    "say": "Floats? Use is close.",
+    "voice": "bm_fable"
+  }
+}

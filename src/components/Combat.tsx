@@ -2,7 +2,7 @@
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
 import {script} from '../script';
-import {FB, IB, IMPACTS, RB, TYPE_SPEED, getSegment} from '../timeline';
+import {IB, IMPACTS, TYPE_SPEED, beatsOf, getSegment} from '../timeline';
 import {BOSS_CENTER, CHARGE_HAND, THROW_HAND, bossState} from '../state';
 import {C, HEAVY, MONO, OUTLINE, LINE, clampI, lerp, lighten, outlinedText, pop, rand} from '../theme';
 
@@ -45,7 +45,7 @@ export const Attack: React.FC = () => {
   const {seg, local} = getSegment(frame);
   if (seg.type !== 'round' && seg.type !== 'final') return null;
   const r = seg.round!;
-  const B = seg.type === 'final' ? FB : RB;
+  const B = beatsOf(seg);
   const color = r.challenger.color;
   const out: React.ReactNode[] = [];
 
@@ -236,7 +236,9 @@ export const DigitShield: React.FC = () => {
 
   if (seg.type === 'intro') {
     // Boss juggles its own digits in an arc over its head.
-    const a = pop(local, IB.typeStart + 4) * (1 - 0);
+    // Digits pop away at the cut to the dutch close-up so they never hit the code text.
+    const a = pop(local, IB.typeStart + 4) * (1 - pop(local, IB.lines[1] - 3, {damping: 14}));
+    if (a <= 0.001) return null;
     const boss = bossState(frame);
     return (
       <AbsoluteFill>
@@ -274,10 +276,10 @@ export const DigitShield: React.FC = () => {
   }
 
   if (seg.type !== 'round' && seg.type !== 'final') return null;
-  const B = seg.type === 'final' ? FB : RB;
+  const B = beatsOf(seg);
   const isFinal = seg.type === 'final';
   const start = B.throwAt + 4;
-  const end = isFinal ? FB.comeback + 10 : RB.impact + 16;
+  const end = isFinal ? B.comeback + 10 : B.impact + 16;
   if (local < start || local > end + 14) return null;
   const p = pop(local, start, {damping: 8}) * (1 - pop(local, end, {damping: 14}));
   const hit = clampI(local, [B.impact, B.impact + 2, B.impact + 10], [0, 1, 0]);
@@ -287,9 +289,9 @@ export const DigitShield: React.FC = () => {
   if (isFinal) {
     // The beam eats the noisy trailing digits.
     const tail = value.slice(3); // "00000000000004"
-    const keep = Math.round(clampI(local, [FB.throwAt + 8, FB.impact - 4], [tail.length, 0]));
-    text = local >= FB.impact ? script.boss.defeatedValue : value.slice(0, 3) + tail.slice(0, keep);
-    green = local >= FB.impact;
+    const keep = Math.round(clampI(local, [B.throwAt + 8, B.impact - 4], [tail.length, 0]));
+    text = local >= B.impact ? script.boss.defeatedValue : value.slice(0, 3) + tail.slice(0, keep);
+    green = local >= B.impact;
   }
   const border = green ? '#2ED15B' : script.boss.color;
   return (
@@ -338,7 +340,7 @@ export const Stamp: React.FC = () => {
   const {seg, local} = getSegment(frame);
   if (seg.type !== 'round' && seg.type !== 'final' && seg.type !== 'outro') return null;
   const isWin = seg.type !== 'round';
-  const B = isWin ? FB : RB;
+  const B = beatsOf(seg);
   const l = seg.type === 'outro' ? local + 999 : local;
   if (seg.type === 'outro' && local > 30) return null;
   if (l < B.impact) return null;
@@ -349,6 +351,9 @@ export const Stamp: React.FC = () => {
   const outroOut = seg.type === 'outro' ? 1 - pop(local, 18, {damping: 14}) : 1;
   // The TRUE stamp lifts off the boss so its reaction stays visible.
   const settle = isWin ? pop(l, B.impact + 10, {damping: 12}) : 0;
+  // TRUE clears out when the camera cuts to the boss's eye.
+  const winOut = isWin ? 1 - pop(l, B.comeback - 2, {damping: 14}) : 1;
+  if (winOut <= 0.001) return null;
   const color = isWin ? '#2ED15B' : C.red;
   const label = isWin ? 'TRUE' : 'FALSE';
   const box = (clip?: string, i = 0) => {
@@ -395,8 +400,8 @@ export const Stamp: React.FC = () => {
         top: BOSS_CENTER.y - 190,
         width: isWin ? 440 : 500,
         height: 200,
-        scale: String(lerp(2.8, 1, slam) * outroOut * (isWin ? 1 - 0.35 * settle : 1)),
-        translate: isWin ? `${-60 * settle}px ${-250 * settle}px` : undefined,
+        scale: String(lerp(2.8, 1, slam) * outroOut * winOut * (isWin ? 1 - 0.3 * settle : 1)),
+        translate: isWin ? `${-40 * settle}px ${-150 * settle}px` : undefined,
         rotate: isWin ? '8deg' : '-14deg',
       }}
     >

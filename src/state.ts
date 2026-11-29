@@ -3,7 +3,7 @@ import type {CharacterDef, Expression} from './script';
 import {script} from './script';
 import type {BossPose} from './components/characters/Boss';
 import type {ChallengerPose} from './components/characters/Challenger';
-import {FB, IB, OB, RB, TYPE_SPEED, beatAt, getSegment, SEGMENTS, TOTAL_ROUNDS} from './timeline';
+import {IB, OB, TYPE_SPEED, beatsOf, getSegment, SEGMENTS, speakingAt, TOTAL_ROUNDS} from './timeline';
 import {FLOOR_Y, clampI, glide, lerp, pop} from './theme';
 
 export const HOOK_BOSS = {x: 480, y: FLOOR_Y, s: 1.0};
@@ -26,11 +26,9 @@ export const CHARGE_HAND = {
 
 /** Mouth flap while the beat's speaker is `who`. */
 const talkFor = (frame: number, who: 'boss' | 'challenger') => {
-  const b = beatAt(frame);
-  if (!b || b.who !== who) return 0;
-  const t = frame - b.from;
-  if (b.to - frame < 3) return 0;
-  return 0.35 + 0.65 * Math.abs(Math.sin(t * 0.55));
+  const s = speakingAt(frame, who);
+  if (!s) return 0;
+  return 0.35 + 0.65 * Math.abs(Math.sin((frame - s.from) * 0.55));
 };
 
 /** Blend a pose in at `a` and back out at `b`. */
@@ -54,6 +52,7 @@ const HOOK_LOOK = {x: -0.25, y: -0.6};
 
 export const bossState = (frame: number): BossState => {
   const {seg, local} = getSegment(frame);
+  const B = beatsOf(seg);
   const talk = talkFor(frame, 'boss');
   let posT = 1;
   let expression: Expression = 'smug';
@@ -73,52 +72,52 @@ export const bossState = (frame: number): BossState => {
   } else if (seg.type === 'intro') {
     posT = 0;
     look = {x: 0, y: 0};
-    if (local < IB.line2) {
+    if (local < IB.lines[1]) {
       pose = 'point';
-      poseT = window(local, 0, IB.line2 - 4);
+      poseT = window(local, 0, IB.lines[1] - 4);
     } else {
       pose = 'laugh';
       expression = 'happy';
-      poseT = pop(local, IB.line2);
+      poseT = pop(local, IB.lines[1]);
     }
   } else if (seg.type === 'round') {
     posT = seg.roundIndex === 0 ? glide(local, 0, 16) : 1;
-    if (local >= RB.throwAt && local < RB.impact) {
+    if (local >= B.throwAt && local < B.impact) {
       expression = 'shocked';
       pose = 'block';
-      poseT = pop(local, RB.throwAt + 2);
-    } else if (local >= RB.impact && local < RB.comeback) {
+      poseT = pop(local, B.throwAt + 2);
+    } else if (local >= B.impact && local < B.comeback) {
       expression = 'happy';
-      pose = local < RB.impact + 8 ? 'block' : 'laugh';
+      pose = local < B.impact + 8 ? 'block' : 'laugh';
       poseT = 1;
       look = {x: -0.6, y: 0};
-    } else if (local >= RB.comeback) {
+    } else if (local >= B.comeback) {
       pose = 'taunt';
-      poseT = pop(local, RB.comeback);
+      poseT = pop(local, B.comeback);
       look = {x: -0.2, y: 0};
-    } else if (local >= RB.typeStart) {
+    } else if (local >= B.typeStart) {
       look = {x: -0.5, y: -0.9}; // reading the code
     }
     // ×10 growth ray: boss swells, then snaps back on the block.
     if (seg.round!.attack === 'grow') {
-      const g = clampI(local, [RB.throwAt, RB.impact], [0, 1]);
-      extra = 1 + 0.32 * g * (1 - pop(local, RB.impact, {damping: 7}));
+      const g = clampI(local, [B.throwAt, B.impact], [0, 1]);
+      extra = 1 + 0.32 * g * (1 - pop(local, B.impact, {damping: 7}));
     }
   } else if (seg.type === 'final') {
-    if (local >= FB.throwAt && local < FB.impact) {
+    if (local >= B.throwAt && local < B.impact) {
       expression = 'shocked';
       pose = 'block';
-      poseT = pop(local, FB.throwAt + 2);
-    } else if (local >= FB.impact) {
-      expression = local >= FB.comeback ? 'shocked' : 'defeated';
+      poseT = pop(local, B.throwAt + 2);
+    } else if (local >= B.impact) {
+      expression = local >= B.comeback ? 'shocked' : 'defeated';
       pose = 'defeated';
-      poseT = pop(local, FB.impact);
-      const d = pop(local, FB.impact, {damping: 8});
+      poseT = pop(local, B.impact);
+      const d = pop(local, B.impact, {damping: 8});
       squashY = 1 - 0.16 * d;
       extra = 1 - 0.08 * d;
       rotate = 6 * d;
       look = {x: -0.4, y: 0.2};
-    } else if (local >= FB.typeStart) {
+    } else if (local >= B.typeStart) {
       look = {x: -0.5, y: -0.9};
     }
   } else {
@@ -177,10 +176,10 @@ export type ChallengerState = {
 
 export const challengerState = (frame: number): ChallengerState | null => {
   const {seg, local} = getSegment(frame);
+  const B = beatsOf(seg);
   if (seg.type !== 'round' && seg.type !== 'final' && seg.type !== 'outro') return null;
   const isFinal = seg.type !== 'round';
   const def = isFinal ? script.hero.challenger : seg.round!.challenger;
-  const B = isFinal ? FB : RB;
   const talk = talkFor(frame, 'challenger');
   const blinkOffset = 40 + seg.roundIndex * 23;
 
@@ -208,9 +207,9 @@ export const challengerState = (frame: number): ChallengerState | null => {
   x = lerp(-280, FIGHT_CHALLENGER.x, enter);
   rotate = (1 - enter) * -25;
 
-  if (isFinal && local >= FB.line1 && local < FB.typeStart) {
+  if (isFinal && local >= B.lines[0] && local < B.typeStart) {
     pose = 'point';
-    poseT = window(local, FB.line1, FB.typeStart - 4);
+    poseT = window(local, B.lines[0], B.typeStart - 4);
     expression = 'smug';
   }
   if (local >= B.typeStart && local < B.throwAt) {
@@ -225,17 +224,17 @@ export const challengerState = (frame: number): ChallengerState | null => {
     look = {x: 1, y: 0};
   }
 
-  if (!isFinal && local >= RB.impact) {
+  if (!isFinal && local >= B.impact) {
     // Blocked! Knocked back, shocked, then defeated.
-    const k = pop(local, RB.impact, {damping: 8});
-    expression = local < RB.comeback ? 'shocked' : 'defeated';
+    const k = pop(local, B.impact, {damping: 8});
+    expression = local < B.comeback ? 'shocked' : 'defeated';
     pose = 'hurt';
-    poseT = pop(local, RB.impact);
-    x -= 40 * k * (1 - pop(local, RB.impact + 10));
-    rotate = -10 * k * (1 - pop(local, RB.comeback));
+    poseT = pop(local, B.impact);
+    x -= 40 * k * (1 - pop(local, B.impact + 10));
+    rotate = -10 * k * (1 - pop(local, B.comeback));
     look = {x: 1, y: 0};
-    if (local >= RB.toShelf) {
-      const t = pop(local, RB.toShelf, {damping: 14});
+    if (local >= B.toShelf) {
+      const t = pop(local, B.toShelf, {damping: 14});
       const slot = SHELF_SLOTS[seg.roundIndex];
       x = lerp(FIGHT_CHALLENGER.x, slot, t);
       y = lerp(FIGHT_CHALLENGER.y, SHELF_Y, t) - Math.sin(Math.PI * Math.min(1, t)) * 240;
@@ -244,12 +243,12 @@ export const challengerState = (frame: number): ChallengerState | null => {
       poseT = 1 - Math.min(1, t);
     }
   }
-  if (isFinal && local >= FB.impact) {
+  if (isFinal && local >= B.impact) {
     expression = 'happy';
     pose = 'cheer';
-    poseT = pop(local, FB.impact);
+    poseT = pop(local, B.impact);
     look = {x: 0.3, y: 0};
-    y -= Math.abs(Math.sin((local - FB.impact) * 0.25)) * 30 * Math.min(1, (local - FB.impact) / 6);
+    y -= Math.abs(Math.sin((local - B.impact) * 0.25)) * 30 * Math.min(1, (local - B.impact) / 6);
   }
   return {def, x, y, scale, expression, pose, poseT, look, talk, rotate, glow, blinkOffset};
 };
@@ -257,7 +256,8 @@ export const challengerState = (frame: number): ChallengerState | null => {
 // ── NOT EQUAL shelf ─────────────────────────────────────────────────────────
 export const shelfState = (frame: number) => {
   const {seg, local} = getSegment(frame);
-  const plankAt = SEGMENTS.find((s) => s.type === 'round' && s.roundIndex === 0)!.start + RB.toShelf - 6;
+  const B = beatsOf(seg);
+  const plankAt = (() => { const s0 = SEGMENTS.find((s) => s.type === 'round' && s.roundIndex === 0)!; return s0.start + s0.b.toShelf - 6; })();
   let plank = frame >= plankAt ? pop(frame, plankAt) : 0;
   const sitters: {def: CharacterDef; index: number; scale: number}[] = [];
   const beaten = seg.type === 'round' ? seg.roundIndex : seg.type === 'final' || seg.type === 'outro' ? script.rounds.length : 0;
@@ -273,13 +273,14 @@ export const shelfState = (frame: number) => {
 // ── HUD ─────────────────────────────────────────────────────────────────────
 const healthAt = (frame: number) => {
   const {seg, local} = getSegment(frame);
+  const B = beatsOf(seg);
   let ch = 1;
   let boss = 1;
   if (seg.type === 'round') {
-    ch = clampI(local, [RB.enter, RB.enter + 12], [0, 1]) * (1 - clampI(local, [RB.impact + 2, RB.impact + 20], [0, 1]));
+    ch = clampI(local, [B.enter, B.enter + 12], [0, 1]) * (1 - clampI(local, [B.impact + 2, B.impact + 20], [0, 1]));
   } else if (seg.type === 'final') {
-    ch = clampI(local, [FB.enter, FB.enter + 12], [0, 1]);
-    boss = 1 - clampI(local, [FB.drain, FB.drain + 24], [0, 1]);
+    ch = clampI(local, [B.enter, B.enter + 12], [0, 1]);
+    boss = 1 - clampI(local, [B.drain, B.drain + 24], [0, 1]);
   } else if (seg.type === 'outro') {
     boss = glide(local, OB.reset, OB.resetLen);
   }
@@ -288,6 +289,7 @@ const healthAt = (frame: number) => {
 
 export const hudState = (frame: number) => {
   const {seg, local} = getSegment(frame);
+  const B = beatsOf(seg);
   const now = healthAt(frame);
   const ghost = healthAt(frame - 8);
   let def: CharacterDef | null = null;
@@ -322,6 +324,7 @@ export const hudState = (frame: number) => {
 // ── Code panel ──────────────────────────────────────────────────────────────
 export const codeState = (frame: number) => {
   const {seg, local} = getSegment(frame);
+  const B = beatsOf(seg);
   const intro = SEGMENTS[1];
   let panel = 0;
   if (seg.type === 'intro') panel = pop(local, IB.panelIn);
@@ -339,7 +342,7 @@ export const codeState = (frame: number) => {
   let l = local;
   if (seg.type === 'round' || seg.type === 'final' || seg.type === 'outro') {
     const r = seg.type === 'outro' ? script.hero : seg.round!;
-    const B = seg.type === 'round' ? RB : FB;
+    const B = beatsOf(seg);
     code = r.code;
     typeStart = B.typeStart;
     resultAt = B.result;
